@@ -1,0 +1,8 @@
+.clubCount{color:var(--muted);font-size:13px}
+.clubTop{align-items:flex-start}
+.clubTitle{flex:1;min-width:0}
+.clubLogo{width:48px;height:48px;flex:0 0 48px;object-fit:contain;border:1px solid var(--line);border-radius:8px;background:#fff}
+.clubStatus{display:inline-block;color:#777;font-size:12px}
+.clubLink{color:var(--maroon);font-size:13px;font-weight:700}
+.club p{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:5;overflow:hidden}
+.loadMore{margin-top:20px;padding:10px 16px;border:1px solid var(--line);border-radius:8px;background:#fff}

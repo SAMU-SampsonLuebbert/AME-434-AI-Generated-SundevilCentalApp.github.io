@@ -1,0 +1,14 @@
+input,select,textarea{width:100%;border:1px solid #d7d2ce;border-radius:8px;background:#fff;padding:11px;font:inherit}
+textarea{resize:vertical}
+.eventsLayout{display:grid;grid-template-columns:minmax(280px,.8fr) 1.2fr;gap:18px;align-items:start}
+.eventsHeading{margin:0 0 14px}
+#clubEventSearch{margin-bottom:12px}
+.eventList{display:grid;gap:12px}
+.eventCard{background:#fff;border:1px solid var(--line);border-radius:12px;padding:18px}
+.eventDate{display:inline-block;color:var(--maroon);font-size:13px;font-weight:750}
+.eventCard h3{margin:6px 0;font-size:18px}
+.eventClub,.eventLocation{color:#666;font-size:13px}
+.eventLocation{margin-top:4px}
+.eventCard p{margin:12px 0 0;color:#555;white-space:pre-wrap}
+.eventSource{display:inline-block;margin-top:12px;color:var(--maroon);font-size:13px;font-weight:700}
+@media(max-width:800px){.eventsLayout{grid-template-columns:1fr}}

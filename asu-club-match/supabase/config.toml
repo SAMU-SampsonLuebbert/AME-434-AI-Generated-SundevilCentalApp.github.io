@@ -1,2 +1,5 @@
 [functions.club-interest]
 verify_jwt = false
+
+[functions.club-assistant]
+verify_jwt = false

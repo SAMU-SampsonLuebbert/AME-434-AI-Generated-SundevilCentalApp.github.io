@@ -13,52 +13,22 @@
 - **Club Interest is a demo.** It validates the form locally, then clears the fields. It does not send, save, or share the email address or interests, and it does not match people or send email.
 - Ask Club Match needs the optional Supabase setup below. Without it, the rest of the site still works.
 
-The Club Interest Edge Function in this repository is disabled and returns HTTP `410 Gone`. If an older version of that function is already deployed, redeploy the disabled version from the repository folder:
+The Club Interest Edge Function in this repository is disabled and returns HTTP `410 Gone`. If an older version is already deployed, update it in the Supabase Dashboard under **Edge Functions** by replacing its source with `asu-club-match/supabase/functions/club-interest/index.ts` and deploying the update. This prevents future requests to that function from being processed. It does not delete any data that may already be in a Supabase database.
 
-```powershell
-cd .\asu-club-match
-supabase functions deploy club-interest
-```
-
-This prevents future requests to that deployed function from being processed. It does not delete any data that may already be in a Supabase database.
-
-## Optional: enable Ask Club Match
+## Optional: enable Ask Club Match without installing tools
 
 The assistant sends the current question, up to three previous chat turns, and a few relevant public club and event listings to the Supabase Edge Function, which uses OpenAI to generate a reply. It does not send the saved recommendation profile, email, attendance history, or locally added events. The chat is not saved by the site. Avoid entering sensitive information.
 
-The assistant needs a configured backend and cannot work when the page is opened directly with `file://`. For local testing, serve the site at `http://localhost:8000` and set `CLUB_INTEREST_ALLOWED_ORIGIN` to exactly `http://localhost:8000`. For a public deployment, use your HTTPS site's origin instead. Only one origin is allowed at a time, so update this secret when switching between local testing and production.
+No Supabase SDK, CLI, or other local package is required. The website already calls the Edge Function using browser `fetch`. You do need a Supabase project and an OpenAI API key; those cannot be created automatically by the repository.
 
-To enable it:
-
-1. Create a Supabase project and install the Supabase CLI. On Windows, one option is to install [Scoop](https://scoop.sh/) and then run:
-
-   ```powershell
-   scoop bucket add supabase https://github.com/supabase/scoop-bucket.git
-   scoop install supabase
-   supabase --version
-   ```
-
-   See the [Supabase CLI guide](https://supabase.com/docs/guides/local-development/cli/getting-started) for other installation options. Enable the `pg_cron` extension in Supabase under **Database → Extensions**.
-2. From the repository folder, link the project and apply the database migrations:
-
-   ```powershell
-   cd .\asu-club-match
-   supabase login
-   supabase link --project-ref <your-project-ref>
-   supabase db push
-   ```
-
-   This applies the SQL migrations in `supabase/migrations`. The club-interest tables are legacy schema; the club-interest function remains disabled.
-3. In Supabase **Project Settings → Edge Functions → Secrets**, set:
+1. Create a project in the [Supabase Dashboard](https://supabase.com/dashboard). Under **Database → Extensions**, enable `pg_cron`.
+2. In **SQL Editor**, open `asu-club-match/supabase/migrations/20261123190000_club_assistant_rate_limit.sql` from this repository, copy its contents, and run them in the editor. This creates the assistant's rate-limit table and function. You do not need to run the legacy Club Interest migration for the assistant.
+3. In the project's **Edge Functions** page, choose **Deploy a new function → Via Editor**. Name it `club-assistant`, copy the contents of `asu-club-match/supabase/functions/club-assistant/index.ts` into the editor, and deploy. Set **Verify JWT** to off, matching `supabase/config.toml`. Dashboard edits are not synced back to this repository, so keep the two copies aligned if you change the function later.
+4. In Supabase **Project Settings → Edge Functions → Secrets**, set:
    - `OPENAI_API_KEY` — your OpenAI API key
    - `CLUB_ASSISTANT_RATE_LIMIT_SECRET` — a long random secret, at least 32 characters
-   - `CLUB_INTEREST_ALLOWED_ORIGIN` — your site's origin only, without a path (for example `https://<owner>.github.io`)
-4. Deploy the assistant function:
-
-   ```powershell
-   supabase functions deploy club-assistant
-   ```
-5. In `asu-club-match/club-interest-config.js`, set the public Supabase URL and public anon/publishable key:
+   - `CLUB_INTEREST_ALLOWED_ORIGIN` — the page's origin only, without a path or trailing slash (for example `https://<owner>.github.io`)
+5. In Supabase **Project Settings → API Keys**, copy the Project URL and public anon/publishable key. Set them in `asu-club-match/club-interest-config.js`:
 
    ```js
    window.CLUB_INTEREST_CONFIG = {
@@ -67,6 +37,7 @@ To enable it:
    };
    ```
 
-   Despite its legacy filename, this config is used by the assistant only; the Club Interest demo does not use it. Never put an OpenAI API key, Supabase service-role key, or other secret in it. Push the updated files and reload the HTTPS site.
+   Despite its legacy filename, this config is used by the assistant only; the Club Interest demo does not use it. Never put an OpenAI API key, Supabase service-role key, or other secret in it.
+6. Publish the site with GitHub Pages and use its HTTPS URL. The assistant cannot run from a `file://` URL. Set `CLUB_INTEREST_ALLOWED_ORIGIN` to the URL's origin (for example `https://<owner>.github.io`, not the full page path). The function accepts one origin at a time; update the secret if the origin changes.
 
 The assistant allows up to 60 requests per network address per hour. `OPENAI_MODEL` is optional and defaults to `gpt-4o-mini`. Do not paste API keys into chat or commit secrets to the repository.

@@ -1,17 +1,44 @@
 # AME-434-AI-Generated-SundevilCentalApp.github.io
 
-## Club interest matching setup
+## Club interest email setup
 
-The `asu-club-match` site includes an opt-in Club Interest form backed by Supabase and Resend. It stores only submitted email addresses and club-interest phrases (not recommendation profiles). Email addresses are verified before counting toward the three-person threshold. Each notification is sent as an individual email. Users can unsubscribe from a topic using its notification link or remove all their stored interests using the link in their confirmation email.
+The Club Interest form is not live until you connect a Supabase project and a Resend sender. **Do not open `index.html` with `file://` to submit emails**: local-file pages have an opaque browser origin and the Edge Function rejects them. Club browsing works locally, but email submissions must come from the hosted HTTPS site.
 
-To enable submissions:
+1. **Host the site over HTTPS.** Enable GitHub Pages (or another HTTPS static host) for this repository and open the deployed `asu-club-match/index.html` URL. Use that exact URL in the next step.
+2. **Create a Supabase project.** In Supabase, enable the `pg_cron` extension under Database → Extensions. Install the Supabase CLI and run these commands from `asu-club-match`:
 
-1. Create a Supabase project, enable the `pg_cron` extension, and apply `asu-club-match/supabase/migrations/20261123180000_club_interest.sql`. The migration removes unconfirmed submissions after their 24-hour expiry.
-2. Set the Supabase Edge Function secrets `RESEND_API_KEY`, `RESEND_FROM_EMAIL`, `CLUB_INTEREST_SITE_URL` (the full public URL to `index.html`), and `CLUB_INTEREST_ALLOWED_ORIGIN` (the site origin without a path, such as `https://example.github.io`).
-3. Deploy `asu-club-match/supabase/functions/club-interest` with JWT verification disabled as specified in `supabase/config.toml`.
-4. Set `supabaseUrl` and the public Supabase anon key in `asu-club-match/club-interest-config.js`. The anon key is intended for browser use; the database tables have no public read/write policies. Never put the service-role key or Resend key in this file.
+   ```powershell
+   supabase login
+   supabase link --project-ref <your-project-ref>
+   supabase db push
+   ```
 
-The app does not send or store interest submissions until Supabase and Resend are configured. Related phrases are matched using the alias list in the Edge Function; unmatched phrases match only their normalized wording. A confirmation link expires after 24 hours.
+   `db push` applies both SQL migrations in `supabase/migrations`.
+3. **Set up Resend.** Create a Resend account, verify a sender domain you control, and create an API key. For `RESEND_FROM_EMAIL`, use a sender on that verified domain (for example `Sun Devil Club Match <clubs@yourdomain.edu>`). A sender that Resend has not verified will not deliver to users.
+4. **Set Supabase Edge Function secrets** in Project Settings → Edge Functions → Secrets. Add:
+   - `RESEND_API_KEY` — your Resend key
+   - `RESEND_FROM_EMAIL` — the verified sender address
+   - `CLUB_INTEREST_SITE_URL` — the deployed page URL, including `/asu-club-match/index.html`
+   - `CLUB_INTEREST_ALLOWED_ORIGIN` — only the site origin, without a path (for example `https://your-site.example`)
+
+   Then deploy the function from the `asu-club-match` folder:
+
+   ```powershell
+   supabase functions deploy club-interest
+   ```
+5. **Configure the browser client** in `asu-club-match/club-interest-config.js`:
+
+   ```js
+   window.CLUB_INTEREST_CONFIG = {
+     supabaseUrl: 'https://<your-project-ref>.supabase.co',
+     supabaseAnonKey: '<your-public-anon-or-publishable-key>'
+   };
+   ```
+
+   Get these values from Supabase Project Settings → API. The public key belongs in this file; **never put the service-role key or Resend key in the site**. Publish the updated files and reload the HTTPS page.
+6. **Test it.** Submit an email address you control, enter a topic, and check for the confirmation email (including spam). Interest counts only after confirmation. Once three distinct, verified email addresses match a topic, each receives a separate notification. Users can remove all their interests from the confirmation email or unsubscribe from a topic from its notification.
+
+Do not paste API keys into chat or commit them. If you do not have a verified sending domain or access to the Supabase project, the form cannot send yet; an administrator with those accounts must complete these steps.
 
 ## Opening the club app
 

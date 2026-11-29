@@ -1,32 +1,79 @@
 # AME-434-AI-Generated-SundevilCentalApp.github.io
 
-## Club interest email setup
+## Open the website in a browser
 
-The Club Interest form is not live until you connect a Supabase project and a Resend sender. **Do not open `index.html` with `file://` to submit emails**: local-file pages have an opaque browser origin and the Edge Function rejects them. Club browsing works locally, but email submissions must come from the hosted HTTPS site.
+This is a static website; there is no build or package-install step. Keep the files in `asu-club-match` together.
 
-1. **Host the site over HTTPS.** Enable GitHub Pages (or another HTTPS static host) for this repository and open the deployed `asu-club-match/index.html` URL. Use that exact URL in the next step.
-2. **Create a Supabase project.** In Supabase, enable the `pg_cron` extension under Database → Extensions. Install the Supabase CLI and run these commands from `asu-club-match`:
+### Run it on your computer
+
+From the repository folder, open PowerShell and run:
+
+```powershell
+cd .\asu-club-match
+py -m http.server 8000
+```
+
+In your browser's address bar, open <http://localhost:8000/>. To stop the local server, press `Ctrl+C` in PowerShell. If Python is not installed, you can instead open `asu-club-match/index.html` with the VS Code **Live Server** extension.
+
+`localhost` works only on your computer. To let other people open the site, publish it as described below.
+
+### Publish it with GitHub Pages
+
+1. Commit and push the repository to GitHub.
+2. In the repository, open **Settings → Pages**. Under **Build and deployment**, choose **Deploy from a branch**, select the default branch and the `/(root)` folder, then save.
+3. Wait for GitHub Pages to finish publishing. Use the site URL shown on that Pages settings screen and add `/asu-club-match/` to the end. For example:
+   - Project repository: `https://<owner>.github.io/<repository>/asu-club-match/`
+   - User or organization site repository named `<owner>.github.io`: `https://<owner>.github.io/asu-club-match/`
+4. Paste that full HTTPS address into the browser's address bar. After you push changes, Pages will publish the updated files.
+
+If by “search engine” you mean Google or Bing search results, that is separate from opening the site: use the Pages URL directly first. Search engines may take time to discover a public site, and listing in results is not guaranteed.
+
+## What works without a backend
+
+- Club browsing, recommendations, events, and the Club Interest demo run in the browser.
+- The club catalog is bundled in `asu-club-match/clubs-data.js`; no server or database is needed to load it.
+- The recommendation profile, feedback, attendance history, and locally added club events are saved in that browser's local storage. They are not shared across browsers or devices.
+- **Club Interest is a demo.** It validates the form locally, then clears the fields. It does not send, save, or share the email address or interests, and it does not match people or send email.
+- Ask Club Match needs the optional Supabase setup below. Without it, the rest of the site still works.
+
+The Club Interest Edge Function in this repository is disabled and returns HTTP `410 Gone`. If an older version of that function is already deployed, redeploy the disabled version from the repository folder:
+
+```powershell
+cd .\asu-club-match
+supabase functions deploy club-interest
+```
+
+This prevents future requests to that deployed function from being processed. It does not delete any data that may already be in a Supabase database.
+
+## Optional: enable Ask Club Match
+
+The assistant sends the current question, up to three previous chat turns, and a few relevant public club and event listings to the Supabase Edge Function, which uses OpenAI to generate a reply. It does not send the saved recommendation profile, email, attendance history, or locally added events. The chat is not saved by the site. Avoid entering sensitive information.
+
+The assistant requires an HTTPS-hosted site and a configured backend; it will not work when opening the file directly with `file://`.
+
+To enable it:
+
+1. Create a Supabase project and install the Supabase CLI. Enable the `pg_cron` extension in Supabase under **Database → Extensions**.
+2. From the repository folder, link the project and apply the database migrations:
 
    ```powershell
+   cd .\asu-club-match
    supabase login
    supabase link --project-ref <your-project-ref>
    supabase db push
    ```
 
-   `db push` applies both SQL migrations in `supabase/migrations`.
-3. **Set up Resend.** Create a Resend account, verify a sender domain you control, and create an API key. For `RESEND_FROM_EMAIL`, use a sender on that verified domain (for example `Sun Devil Club Match <clubs@yourdomain.edu>`). A sender that Resend has not verified will not deliver to users.
-4. **Set Supabase Edge Function secrets** in Project Settings → Edge Functions → Secrets. Add:
-   - `RESEND_API_KEY` — your Resend key
-   - `RESEND_FROM_EMAIL` — the verified sender address
-   - `CLUB_INTEREST_SITE_URL` — the deployed page URL, including `/asu-club-match/index.html`
-   - `CLUB_INTEREST_ALLOWED_ORIGIN` — only the site origin, without a path (for example `https://your-site.example`)
-
-   Then deploy the function from the `asu-club-match` folder:
+   This applies the SQL migrations in `supabase/migrations`. The club-interest tables are legacy schema; the club-interest function remains disabled.
+3. In Supabase **Project Settings → Edge Functions → Secrets**, set:
+   - `OPENAI_API_KEY` — your OpenAI API key
+   - `CLUB_ASSISTANT_RATE_LIMIT_SECRET` — a long random secret, at least 32 characters
+   - `CLUB_INTEREST_ALLOWED_ORIGIN` — your site's origin only, without a path (for example `https://<owner>.github.io`)
+4. Deploy the assistant function:
 
    ```powershell
-   supabase functions deploy club-interest
+   supabase functions deploy club-assistant
    ```
-5. **Configure the browser client** in `asu-club-match/club-interest-config.js`:
+5. In `asu-club-match/club-interest-config.js`, set the public Supabase URL and public anon/publishable key:
 
    ```js
    window.CLUB_INTEREST_CONFIG = {
@@ -35,23 +82,6 @@ The Club Interest form is not live until you connect a Supabase project and a Re
    };
    ```
 
-   Get these values from Supabase Project Settings → API. The public key belongs in this file; **never put the service-role key or Resend key in the site**. Publish the updated files and reload the HTTPS page.
-6. **Test it.** Submit an email address you control, enter a topic, and check for the confirmation email (including spam). Interest counts only after confirmation. Once three distinct, verified email addresses match a topic, each receives a separate notification. Users can remove all their interests from the confirmation email or unsubscribe from a topic from its notification.
+   Despite its legacy filename, this config is used by the assistant only; the Club Interest demo does not use it. Never put an OpenAI API key, Supabase service-role key, or other secret in it. Push the updated files and reload the HTTPS site.
 
-Do not paste API keys into chat or commit them. If you do not have a verified sending domain or access to the Supabase project, the form cannot send yet; an administrator with those accounts must complete these steps.
-
-## Opening the club app
-
-Open `asu-club-match/index.html` directly in a browser to browse the bundled club catalog and event listings; the catalog no longer depends on a JSON `fetch`, which browsers commonly block on `file://` pages. `clubs.json` remains the data source/export, and `asu-club-match/clubs-data.js` is its browser-loadable bundle. After updating the JSON, regenerate the bundle with `asu-club-match/build-clubs-data.ps1`. The LLM assistant and shared email matching still require the configured Supabase backend and an internet connection.
-
-## Club Match assistant setup
-
-The **Ask Club Match** tab sends the current question, up to three previous chat turns, and a small set of relevant public club/event records to OpenAI. It does not send the browser-stored recommendation profile, email address, attendance history, or locally created events; the site does not persist the chat. OpenAI processes the prompt to generate each reply. A keyed hash of the network address is temporarily used for rate limiting and deleted after 48 hours.
-
-To enable the assistant in the same Supabase project:
-
-1. Apply `asu-club-match/supabase/migrations/20261123190000_club_assistant_rate_limit.sql` after the club-interest migration and after enabling `pg_cron`.
-2. Set the Edge Function secrets `OPENAI_API_KEY` and `CLUB_ASSISTANT_RATE_LIMIT_SECRET` (use a long random secret). Set `CLUB_INTEREST_ALLOWED_ORIGIN` to the site origin if it is not already configured.
-3. Deploy `asu-club-match/supabase/functions/club-assistant`. The client uses the existing public Supabase URL and anon key in `asu-club-match/club-interest-config.js`; never put the OpenAI key or service-role key in the browser.
-
-The function allows up to 60 requests per network address per hour. `OPENAI_MODEL` is optional and defaults to `gpt-4o-mini`.
+The assistant allows up to 60 requests per network address per hour. `OPENAI_MODEL` is optional and defaults to `gpt-4o-mini`. Do not paste API keys into chat or commit secrets to the repository.

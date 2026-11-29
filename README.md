@@ -2,31 +2,8 @@
 
 ## Open the website in a browser
 
-This is a static website; there is no build or package-install step. Keep the files in `asu-club-match` together.
-
-### Run it on your computer
-
-From the repository folder, open PowerShell and run:
-
-```powershell
-cd .\asu-club-match
-py -m http.server 8000
-```
-
-In your browser's address bar, open <http://localhost:8000/>. To stop the local server, press `Ctrl+C` in PowerShell. If Python is not installed, you can instead open `asu-club-match/index.html` with the VS Code **Live Server** extension.
-
-`localhost` works only on your computer. To let other people open the site, publish it as described below.
-
-### Publish it with GitHub Pages
-
-1. Commit and push the repository to GitHub.
-2. In the repository, open **Settings → Pages**. Under **Build and deployment**, choose **Deploy from a branch**, select the default branch and the `/(root)` folder, then save.
-3. Wait for GitHub Pages to finish publishing. Use the site URL shown on that Pages settings screen and add `/asu-club-match/` to the end. For example:
-   - Project repository: `https://<owner>.github.io/<repository>/asu-club-match/`
-   - User or organization site repository named `<owner>.github.io`: `https://<owner>.github.io/asu-club-match/`
-4. Paste that full HTTPS address into the browser's address bar. After you push changes, Pages will publish the updated files.
-
-If by “search engine” you mean Google or Bing search results, that is separate from opening the site: use the Pages URL directly first. Search engines may take time to discover a public site, and listing in results is not guaranteed.
+[https://samu-sampsonluebbert.github.io/AME-434-AI-Generated-SundevilCentalApp.github.io/asu-club-match/
+](https://samu-sampsonluebbert.github.io/AME-434-AI-Generated-SundevilCentalApp.github.io/asu-club-match/)
 
 ## What works without a backend
 

@@ -26,11 +26,19 @@ This prevents future requests to that deployed function from being processed. It
 
 The assistant sends the current question, up to three previous chat turns, and a few relevant public club and event listings to the Supabase Edge Function, which uses OpenAI to generate a reply. It does not send the saved recommendation profile, email, attendance history, or locally added events. The chat is not saved by the site. Avoid entering sensitive information.
 
-The assistant requires an HTTPS-hosted site and a configured backend; it will not work when opening the file directly with `file://`.
+The assistant needs a configured backend and cannot work when the page is opened directly with `file://`. For local testing, serve the site at `http://localhost:8000` and set `CLUB_INTEREST_ALLOWED_ORIGIN` to exactly `http://localhost:8000`. For a public deployment, use your HTTPS site's origin instead. Only one origin is allowed at a time, so update this secret when switching between local testing and production.
 
 To enable it:
 
-1. Create a Supabase project and install the Supabase CLI. Enable the `pg_cron` extension in Supabase under **Database → Extensions**.
+1. Create a Supabase project and install the Supabase CLI. On Windows, one option is to install [Scoop](https://scoop.sh/) and then run:
+
+   ```powershell
+   scoop bucket add supabase https://github.com/supabase/scoop-bucket.git
+   scoop install supabase
+   supabase --version
+   ```
+
+   See the [Supabase CLI guide](https://supabase.com/docs/guides/local-development/cli/getting-started) for other installation options. Enable the `pg_cron` extension in Supabase under **Database → Extensions**.
 2. From the repository folder, link the project and apply the database migrations:
 
    ```powershell
